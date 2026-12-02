@@ -254,6 +254,29 @@ class SAM:
         return "PASS" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(value)) else "FAIL"
 
     @staticmethod
+    def Attr_InList(value: Any, value_sets=None, **kwargs) -> str:
+        """Check membership in the named list of allowed values."""
+        if value is None or (
+            isinstance(value, str) and value.strip() == ""
+        ):
+            return "SKIP"
+
+        if not isinstance(value, (str, int, float, bool)):
+            return "SKIP"
+
+        mnemonic = kwargs.get("Enumerated_Valueset_Mnemonic")
+        if not mnemonic or value_sets is None:
+            return "SKIP"
+
+        allowed = value_sets.get(mnemonic)
+        if not isinstance(allowed, (list, tuple, set, frozenset)):
+            return "SKIP"
+        if not allowed:
+            return "SKIP"
+
+        return "PASS" if value in allowed else "FAIL"
+
+    @staticmethod
     def Concept_HasCode(value: Any, **kwargs) -> str:
         """
         value is expected to be a coding dict or a codableConcept dict.
@@ -269,6 +292,32 @@ class SAM:
             return "PASS" if ok else "FAIL"
         if isinstance(value, dict):
             return "PASS" if (value.get("code") or "").strip() else "FAIL"
+        return "SKIP"
+    
+    @staticmethod
+    def Concept_IsComplete(value: Any, **kwargs) -> str:
+        """
+        Checks whether at least one coding has code, system and display.
+        Supports a coding dict or a codableConcept dict.
+        """
+        if value is None:
+            return "FAIL"
+
+        def is_complete(coding: Any) -> bool:
+            if not isinstance(coding, dict):
+                return False
+            return all(
+                isinstance(coding.get(field), str)
+                and coding[field].strip()
+                for field in ("code", "system", "display")
+            )
+
+        if isinstance(value, dict) and "coding" in value:
+            codings = value.get("coding") or []
+            ok = any(is_complete(c) for c in codings)
+            return "PASS" if ok else "FAIL"
+        if isinstance(value, dict):
+            return "PASS" if is_complete(value) else "FAIL"
         return "SKIP"
 
     @staticmethod
@@ -419,7 +468,9 @@ class PIQIEvaluator:
             "Attr_IsPopulated": SAM.Attr_IsPopulated,
             "Attr_IsNumeric": SAM.Attr_IsNumeric,
             "Attr_IsDate": SAM.Attr_IsDate,
+            "Attr_InList": lambda value, **p: SAM.Attr_InList(value, value_sets=self.value_sets, **p),
             "Concept_HasCode": SAM.Concept_HasCode,
+            "Concept_IsComplete": SAM.Concept_IsComplete,
             "Concept_IsValidMember": lambda value, **p: SAM.Concept_IsValidMember(value, value_sets=self.value_sets, **p),
             "ObservationValue_IsNumeric": SAM.ObservationValue_IsNumeric,
             "RangeValue_IsComplete": SAM.RangeValue_IsComplete,

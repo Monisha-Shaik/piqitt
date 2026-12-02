@@ -15,8 +15,19 @@ sams:
     entity_type: SimpleAttribute
     prerequisite: Attr_IsPopulated
 
+  - mnemonic: Attr_InList
+    dimension: Accuracy.ValidValue
+    entity_type: SimpleAttribute
+    prerequisite: Attr_IsPopulated
+    exec_type: Value
+
   - mnemonic: Concept_HasCode
     dimension: Availability.IsPopulated
+    entity_type: CodableConcept
+    prerequisite: Attr_IsPopulated
+
+  - mnemonic: Concept_IsComplete
+    dimension: Availability.Complete
     entity_type: CodableConcept
     prerequisite: Attr_IsPopulated
 
